@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P-touch 라벨 스튜디오 (PT-P710BT)</title>
+  <!-- 한글 웹폰트 로드 (인쇄 시 깨짐 없이 그대로 이미지화됨) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Fabric.js 캔버스 에디터 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #f3f4f6;
+      --bg-panel: #ffffff;
+      --border: #e5e7eb;
+      --text-main: #111827;
+      --text-sub: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      margin: 0;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    .editor-viewport {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 상단 툴바 */
+    header {
+      height: 56px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .brand-badge {
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    select, input[type="number"], input[type="text"] {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-main);
+      background: #fff;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover {
+      background: #f9fafb;
+      border-color: #d1d5db;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    button.danger {
+      color: var(--danger);
+    }
+
+    button.danger:hover {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    button.active {
+      background: #eff6ff;
+      color: var(--primary);
+      border-color: #93c5fd;
+    }
+
+    /* 메인 3단 레이아웃 */
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* 왼쪽 패널: 요소 & 양식 */
+    .left-panel {
+      width: 260px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .panel-section {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      flex-direction: column;
+      padding: 10px 6px;
+      font-size: 12px;
+      gap: 4px;
+    }
+
+    .tool-btn span.icon {
+      font-size: 18px;
+    }
+
+    /* 도형 드롭다운 메뉴 */
+    .shape-menu-wrap {
+      position: relative;
+      display: flex;
+    }
+
+    .shape-menu-wrap > button {
+      width: 100%;
+    }
+
+    .shape-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+      padding: 4px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 50;
+    }
+
+    .shape-dropdown.open {
+      display: flex;
+    }
+
+    .shape-dropdown button {
+      border: none;
+      justify-content: flex-start;
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .shape-dropdown button:hover {
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    /* 왼쪽 패널 요소 탭 (기본 요소 / 이모지 / 특수문자) */
+    .elem-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: #f3f4f6;
+      padding: 3px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .elem-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sub);
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .elem-tab-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .emoji-group-title {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin: 8px 0 4px;
+      font-weight: 600;
+    }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+    }
+
+    .emoji-btn {
+      padding: 6px 0;
+      font-size: 18px;
+      line-height: 1;
+      border-radius: 6px;
+    }
+
+    .emoji-btn:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+
+    /* 날짜 빠른 입력 */
+    .date-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .date-row select {
+      flex: 1;
+      font-size: 12px;
+    }
+
+    /* 자주 쓰는 양식 리스트 */
+    .template-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .template-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      background: #fafafa;
+    }
+
+    .template-card:hover {
+      border-color: var(--primary);
+      background: #f0f7ff;
+    }
+
+    .template-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .template-thumb {
+      width: 100%;
+      height: 36px;
+      object-fit: contain;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+    }
+
+    .template-del {
+      padding: 2px 6px;
+      font-size: 11px;
+      color: var(--text-sub);
+      border: none;
+      background: transparent;
+    }
+
+    .template-del:hover {
+      color: var(--danger);
+      background: #fee2e2;
+    }
+
+    /* 중앙 캔버스 작업 영역 */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: auto;
+      position: relative;
+      background-image: radial-gradient(#d1d5db 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .tape-info-bar {
+      margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .canvas-shell {
+      background: #fff;
+      padding: 16px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      border: 1px solid #d1d5db;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 라벨 길이 드래그 핸들 */
+    .length-handle {
+      position: absolute;
+      background: #e5e7eb;
+      border-radius: 999px;
+      transition: background 0.15s;
+      touch-action: none;
+      z-index: 20;
+    }
+
+    .length-handle:hover,
+    .length-handle.dragging {
+      background: var(--primary);
+    }
+
+    .length-handle.horizontal {
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 6px;
+      height: 44px;
+      cursor: ew-resize;
+    }
+
+    .length-handle.vertical {
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44px;
+      height: 6px;
+      cursor: ns-resize;
+    }
+
+    .canvas-border-guide {
+      border: 2px dashed #93c5fd;
+      background: #ffffff;
+      display: inline-block;
+      line-height: 0;
+    }
+
+    .workspace-hint {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--text-sub);
+      text-align: center;
+    }
+
+    /* 오른쪽 패널: 속성 & 정렬 */
+    .right-panel {
+      width: 280px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .prop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+
+    .prop-row label {
+      color: var(--text-sub);
+      min-width: 64px;
+    }
+
+    .prop-row select,
+    .prop-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .btn-group-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .btn-sm {
+      padding: 5px 4px;
+      font-size: 11px;
+    }
+
+    .empty-prop {
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* 흑백 미리보기 필터 */
+    .bw-preview canvas {
+      filter: grayscale(100%) contrast(250%);
+    }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 10px;
+      width: 420px;
+      max-width: 90vw;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    .modal p {
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+
+    .modal pre {
+      background: #111827;
+      color: #f9fafb;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      overflow-x: auto;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* 하단 안내 문서 영역 (사용법, 테이프 규격표, 개인정보처리방침) */
+    .docs-section {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 48px 24px 64px;
+    }
+
+    .docs-container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+
+    .docs-nav {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .docs-nav a {
+      text-decoration: none;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      background: #eff6ff;
+      border-radius: 999px;
+    }
+
+    .docs-nav a:hover {
+      background: #dbeafe;
+    }
+
+    .doc-block h2 {
+      font-size: 19px;
+      margin-bottom: 14px;
+      color: var(--text-main);
+    }
+
+    .doc-block p,
+    .doc-block li {
+      font-size: 14px;
+      line-height: 1.75;
+      color: #374151;
+    }
+
+    .doc-block ul,
+    .doc-block ol {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .guide-card {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .guide-card h3 {
+      font-size: 14px;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .guide-card p {
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.6;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .spec-table th,
+    .spec-table td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .spec-table th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .workspace-footer-links {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-sub);
+      display: flex;
+      gap: 12px;
+    }
+
+    .workspace-footer-links a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .workspace-footer-links a:hover {
+      text-decoration: underline;
+    }
+
+    /* 모바일 · 태블릿 반응형 레이아웃 */
+    @media (max-width: 900px) {
+      .editor-viewport {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+      }
+
+      header {
+        height: auto;
+        padding: 10px 12px;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .toolbar-controls {
+        width: 100%;
+        gap: 8px;
+      }
+
+      main {
+        flex-direction: column;
+        overflow: visible;
+      }
+
+      .workspace {
+        order: 1;
+        padding: 16px 12px;
+        min-height: 220px;
+      }
+
+      .canvas-shell {
+        max-width: 100%;
+        overflow-x: auto;
+      }
+
+      .left-panel {
+        order: 2;
+        width: 100%;
+        border-right: none;
+        border-top: 1px solid var(--border);
+        overflow: visible;
+      }
+
+      .right-panel {
+        order: 3;
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        overflow: visible;
+      }
+
+      .tape-info-bar {
+        flex-wrap: wrap;
+        justify-content: center;
+        text-align: center;
+        gap: 6px;
+      }
+
+      .workspace-footer-links {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="editor-viewport">
+  <header>
+    <div class="brand">
+      <span>🏷️ P-touch 라벨 스튜디오</span>
+      <span class="brand-badge">PT-P710BT</span>
+    </div>
+
+    <div class="toolbar-controls">
+      <div class="control-group">
+        <label for="tapeWidth">테이프 폭</label>
+        <select id="tapeWidth">
+          <option value="6">6 mm</option>
+          <option value="9">9 mm</option>
+          <option value="12">12 mm</option>
+          <option value="18">18 mm</option>
+          <option value="24" selected>24 mm</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="labelLength">라벨 길이</label>
+        <input type="number" id="labelLength" value="70" min="20" max="300" step="1" style="width: 64px;" />
+        <span>mm</span>
+        <button id="autoLengthBtn" class="btn-sm" title="배치된 요소 크기에 맞춰 라벨 길이를 자동으로 조절합니다">자동</button>
+      </div>
+
+      <div class="control-group">
+        <label for="orientation">방향</label>
+        <select id="orientation">
+          <option value="horizontal" selected>가로 인쇄</option>
+          <option value="vertical">세로 인쇄</option>
+        </select>
+      </div>
+
+      <button id="toggleBW" title="실제 흑백 열전사 인쇄 느낌 미리보기">◐ 흑백 미리보기</button>
+      <button id="exportPng">🖼️ PNG 저장</button>
+      <button id="printBtn" class="primary">🖨️ USB 인쇄</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 왼쪽 패널: 요소 추가 & 자주 쓰는 양식 -->
+    <aside class="left-panel">
+      <div class="panel-section">
+        <div class="panel-title">요소 추가</div>
+        <div class="elem-tabs">
+          <button class="elem-tab-btn active" id="tabBasicBtn">기본 요소</button>
+          <button class="elem-tab-btn" id="tabEmojiBtn">😀 이모지</button>
+          <button class="elem-tab-btn" id="tabSymbolBtn">★ 특수문자</button>
+        </div>
+
+        <div id="tabBasicContent">
+          <div class="tool-grid">
+            <button class="tool-btn" id="addText">
+              <span class="icon">T</span>
+              <span>여러 줄 텍스트</span>
+            </button>
+            <button class="tool-btn" id="addImageBtn">
+              <span class="icon">🖼️</span>
+              <span>이미지 / 로고</span>
+            </button>
+            <div class="shape-menu-wrap" id="shapeMenuWrap">
+              <button class="tool-btn" id="shapeMenuBtn">
+                <span class="icon">🔷</span>
+                <span>도형 ▾</span>
+              </button>
+              <div class="shape-dropdown" id="shapeDropdown">
+                <button id="addRect">⬜ 사각</button>
+                <button id="addCircle">⚪ 원형</button>
+                <button id="addTriangle">🔺 삼각</button>
+              </div>
+            </div>
+            <button class="tool-btn" id="addLine">
+              <span class="icon">➖</span>
+              <span>직선</span>
+            </button>
+          </div>
+          <input type="file" id="imageInput" accept="image/*" style="display: none;" />
+
+          <div class="date-row">
+            <select id="dateFormat">
+              <option value="YYYY-MM-DD">2026-12-23</option>
+              <option value="YYYY.MM.DD">2026.12.23</option>
+              <option value="YY/MM/DD">26/12/23</option>
+              <option value="YYYY년 MM월 DD일">2026년 12월 23일</option>
+            </select>
+            <button id="addDate">📅 날짜 넣기</button>
+          </div>
+        </div>
+
+        <div id="tabEmojiContent" style="display: none;">
+          <div class="emoji-group-title">정리 · 사무</div>
+          <div class="emoji-grid" data-emojis="📦,📁,🗂️,🏷️,📌,✂️,🔑,🔧,🔌,🔋,💡,📎"></div>
+          <div class="emoji-group-title">주의 · 표시</div>
+          <div class="emoji-grid" data-emojis="⚠️,❗,✅,❌,⛔,🔒,🔥,❄️,⚡,♻️,🚫,⭕"></div>
+          <div class="emoji-group-title">생활 · 주방</div>
+          <div class="emoji-grid" data-emojis="☕,🧊,🧂,🌶️,🍽️,🧴,🧼,🪥,🧺,👕,💊,🪴"></div>
+          <div class="emoji-group-title">화살표 · 기호</div>
+          <div class="emoji-grid" data-emojis="➡️,⬅️,⬆️,⬇️,↗️,↘️,★,♥,●,▲,■,◆"></div>
+        </div>
+
+        <div id="tabSymbolContent" style="display: none;">
+          <div class="emoji-group-title">별 · 도형 기호</div>
+          <div class="emoji-grid" data-symbols="★,☆,◆,◇,●,○,■,□,▲,△,▼,▽"></div>
+          <div class="emoji-group-title">화살표</div>
+          <div class="emoji-grid" data-symbols="→,←,↑,↓,↔,↕,⇒,⇐,⇑,⇓,➔,➤"></div>
+          <div class="emoji-group-title">단위 · 기호</div>
+          <div class="emoji-grid" data-symbols="℃,℉,㎖,ℓ,㎏,㎎,㎜,㎝,㎡,％,‰,Ω"></div>
+          <div class="emoji-group-title">체크 · 상용 기호</div>
+          <div class="emoji-grid" data-symbols="✓,✔,✕,✖,※,☎,☏,✉,☑,☒,㈜,㉿"></div>
+          <div class="emoji-group-title">원문자</div>
+          <div class="emoji-grid" data-symbols="①,②,③,④,⑤,⑥,⑦,⑧,⑨,⑩,ⓐ,ⓑ"></div>
+        </div>
+      </div>
+
+      <div class="panel-section" style="flex: 1;">
+        <div class="panel-title">
+          <span>자주 쓰는 양식</span>
+          <button id="saveTemplateBtn" class="btn-sm primary">+ 현재 저장</button>
+        </div>
+        <div class="template-list" id="templateList"></div>
+      </div>
+    </aside>
+
+    <!-- 중앙 작업 영역 -->
+    <section class="workspace">
+      <div class="tape-info-bar">
+        <span id="tapeInfoText">24mm × 70mm (인쇄 해상도: 128px 높이)</span>
+        <span>|</span>
+        <span>더블클릭: 글자 수정 · Delete: 삭제</span>
+      </div>
+
+      <div class="canvas-shell" id="canvasShell">
+        <div class="canvas-border-guide">
+          <canvas id="labelCanvas"></canvas>
+        </div>
+        <div class="length-handle horizontal" id="lengthHandle" title="드래그하여 라벨 길이를 조절하세요"></div>
+      </div>
+
+      <div class="workspace-hint">
+        마우스로 요소를 드래그하거나 모서리를 잡아 크기/회전을 조절하고, 테두리 핸들로 라벨 길이를 늘릴 수 있습니다.
+      </div>
+      <div class="workspace-footer-links">
+        <a href="#guide">📖 사용법 가이드</a>
+        <span>·</span>
+        <a href="#tape-specs">📏 지원 테이프 규격표</a>
+        <span>·</span>
+        <a href="#privacy">🔒 개인정보처리방침</a>
+      </div>
+    </section>
+
+    <!-- 오른쪽 패널: 선택 요소 속성 -->
+    <aside class="right-panel">
+      <div id="noSelection" class="empty-prop">
+        캔버스에서 글자나 그림을 선택하면<br />
+        <strong>폰트, 정렬, 레이어 순서</strong>를<br />
+        여기서 조절할 수 있습니다.
+      </div>
+
+      <div id="selectionProps" style="display: none;">
+        <!-- 레이어 순서 -->
+        <div class="panel-section">
+          <div class="panel-title">순서 (쌓기)</div>
+          <div class="btn-group">
+            <button class="btn-sm" id="bringToFront" title="맨 앞으로">맨앞</button>
+            <button class="btn-sm" id="bringForward" title="한 단계 앞으로">앞으로</button>
+            <button class="btn-sm" id="sendBackwards" title="한 단계 뒤로">뒤로</button>
+            <button class="btn-sm" id="sendToBack" title="맨 뒤로">맨뒤</button>
+          </div>
+
+          <div class="panel-title" style="margin-top: 10px;">라벨 기준 정렬</div>
+          <div class="btn-group-3">
+            <button class="btn-sm" id="alignLeft">좌측</button>
+            <button class="btn-sm" id="alignCenterH">가로중앙</button>
+            <button class="btn-sm" id="alignRight">우측</button>
+            <button class="btn-sm" id="alignTop">상단</button>
+            <button class="btn-sm" id="alignCenterV">세로중앙</button>
+            <button class="btn-sm" id="alignBottom">하단</button>
+          </div>
+        </div>
+
+        <!-- 텍스트 전용 속성 -->
+        <div class="panel-section" id="textProps" style="display: none;">
+          <div class="panel-title">텍스트 &amp; 한글 폰트</div>
+          <div class="prop-row">
+            <label>폰트</label>
+            <select id="fontFamily">
+              <option value="Noto Sans KR">본고딕 (Noto Sans KR)</option>
+              <option value="Nanum Gothic">나눔고딕</option>
+              <option value="Nanum Myeongjo">나눔명조</option>
+              <option value="Noto Serif KR">본명조 (Noto Serif)</option>
+              <option value="Jua">배민 주아체</option>
+              <option value="Do Hyeon">배민 도현체</option>
+              <option value="Black Han Sans">검은고딕 (굵은 제목)</option>
+              <option value="Apple SD Gothic Neo">애플 산돌고딕 Neo</option>
+            </select>
+          </div>
+          <div class="prop-row">
+            <label>글자 크기</label>
+            <input type="number" id="fontSize" min="8" max="200" value="28" />
+          </div>
+          <div class="prop-row">
+            <label>스타일</label>
+            <div class="btn-group" style="flex: 1; margin-bottom: 0;">
+              <button class="btn-sm" id="toggleBold"><strong>B</strong></button>
+              <button class="btn-sm" id="toggleItalic"><em>I</em></button>
+              <button class="btn-sm" id="toggleUnderline"><u>U</u></button>
+              <button class="btn-sm" id="toggleVerticalText" title="글자를 세로 방향으로 한 글자씩 배치합니다">세로쓰기</button>
+            </div>
+          </div>
+          <div class="prop-row">
+            <label>글자 색</label>
+            <div class="btn-group-3" style="flex: 1; margin-bottom: 0;">
+              <button class="btn-sm" id="textColorBlack">검정</button>
+              <button class="btn-sm" id="textColorWhite">흰색</button>
+              <button class="btn-sm" id="textColorCutout" title="뒤에 있는 도형에 글씨 모양으로 구멍을 뚫습니다">투명(구멍)</button>
+            </div>
+          </div>
+          <div class="prop-row">
+            <label>문단 정렬</label>
+            <div class="btn-group-3" style="flex: 1; margin-bottom: 0;">
+              <button class="btn-sm" data-talign="left">왼쪽</button>
+              <button class="btn-sm" data-talign="center">가운데</button>
+              <button class="btn-sm" data-talign="right">오른쪽</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 도형 / 선 속성 -->
+        <div class="panel-section" id="shapeProps" style="display: none;">
+          <div class="panel-title">도형 / 선 스타일</div>
+          <div class="prop-row">
+            <label>테두리 색</label>
+            <select id="strokeColor">
+              <option value="#000000">검정</option>
+              <option value="#ffffff">흰색</option>
+              <option value="transparent">없음</option>
+            </select>
+          </div>
+          <div class="prop-row">
+            <label>채우기 색</label>
+            <select id="fillColor">
+              <option value="transparent">투명</option>
+              <option value="#000000">검정 (채움)</option>
+              <option value="#ffffff">흰색 (채움)</option>
+            </select>
+          </div>
+          <div class="prop-row">
+            <label>선 두께</label>
+            <input type="number" id="strokeWidth" min="0" max="20" value="3" />
+          </div>
+        </div>
+
+        <!-- 복제 / 삭제 -->
+        <div class="panel-section">
+          <div class="tool-grid">
+            <button id="duplicateObj">📄 복제</button>
+            <button id="deleteObj" class="danger">🗑️ 삭제</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+  </div>
+
+  <!-- 하단 정보 섹션: 사용법 가이드, 지원 테이프 규격표, 개인정보처리방침 -->
+  <section class="docs-section">
+    <div class="docs-container">
+      <nav class="docs-nav">
+        <a href="#guide">📖 사용법 가이드</a>
+        <a href="#tape-specs">📏 지원 테이프 규격표</a>
+        <a href="#privacy">🔒 개인정보처리방침</a>
+      </nav>
+
+      <article class="doc-block" id="guide">
+        <h2>📖 P-touch 라벨 스튜디오 사용법 가이드</h2>
+        <p>
+          브라더 라벨프린터(PT-P710BT 등)를 위한 웹 기반 라벨 디자인 도구입니다. 별도 프로그램 설치 없이 한글 폰트와 도형, 이미지를 자유롭게 배치하여 라벨을 제작할 수 있습니다.
+        </p>
+        <div class="guide-grid">
+          <div class="guide-card">
+            <h3>1. 테이프 폭 및 방향 설정</h3>
+            <p>상단 툴바에서 사용 중인 TZe 테이프 폭(6~24mm)과 가로/세로 인쇄 방향을 선택하세요. <strong>자동</strong> 버튼을 켜면 요소 크기에 맞춰 길이가 자동 조절되며, 테두리 핸들을 드래그해 직접 늘릴 수도 있습니다.</p>
+          </div>
+          <div class="guide-card">
+            <h3>2. 텍스트·도형·이미지 배치</h3>
+            <p>왼쪽 패널에서 여러 줄 텍스트, 도형(사각·원형·삼각), 직선, 로고 이미지, 오늘 날짜를 추가할 수 있습니다. 텍스트는 더블 클릭해 바로 수정하며, 오른쪽 패널에서 <strong>세로쓰기</strong>도 지원합니다.</p>
+          </div>
+          <div class="guide-card">
+            <h3>3. 쌓기 순서 &amp; 투명(구멍) 효과</h3>
+            <p>오른쪽 패널에서 요소의 <strong>맨앞/앞으로/뒤로/맨뒤</strong> 순서를 바꿀 수 있습니다. 검정으로 채운 도형 위에 글자를 올린 뒤 글자 색을 <strong>투명(구멍)</strong>으로 설정하면 도형에 글씨 모양 구멍이 뚫립니다.</p>
+          </div>
+          <div class="guide-card">
+            <h3>4. 양식 저장 및 출력</h3>
+            <p>자주 쓰는 디자인은 왼쪽 아래 <strong>[+ 현재 저장]</strong>으로 저장해 1클릭으로 불러올 수 있습니다. 완성된 라벨은 <strong>PNG 저장</strong> 또는 맥(Mac) USB 인쇄 서버를 통해 바로 출력하세요.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="doc-block" id="tape-specs">
+        <h2>📏 지원 테이프 규격표 (PT-P710BT · 180 DPI 기준)</h2>
+        <p>
+          아래 표는 본 편집기에서 제공하는 TZe 라벨 테이프 폭별 인쇄 픽셀 규격입니다. 실제 열전사 인쇄 품질을 미리 확인하려면 상단의 <strong>◐ 흑백 미리보기</strong> 버튼을 활용하세요.
+        </p>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>테이프 폭</th>
+              <th>인쇄 가능 높이 (180 DPI)</th>
+              <th>주요 추천 용도</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>6 mm</strong></td>
+              <td>32 px</td>
+              <td>얇은 케이블, 스위치, 소형 부품 표시</td>
+            </tr>
+            <tr>
+              <td><strong>9 mm</strong></td>
+              <td>50 px</td>
+              <td>학용품, 충전기, 1줄 간단한 네임스티커</td>
+            </tr>
+            <tr>
+              <td><strong>12 mm</strong></td>
+              <td>70 px</td>
+              <td>정리함, 양념통, 사무용 파일(가장 범용적)</td>
+            </tr>
+            <tr>
+              <td><strong>18 mm</strong></td>
+              <td>112 px</td>
+              <td>2줄 텍스트, 로고+텍스트, 책등 라벨</td>
+            </tr>
+            <tr>
+              <td><strong>24 mm</strong></td>
+              <td>128 px</td>
+              <td>큰 보관함, 안내 문구, 다단 레이아웃 및 그래픽</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article class="doc-block" id="privacy">
+        <h2>🔒 개인정보처리방침</h2>
+        <ul>
+          <li><strong>서버 수집 없음:</strong> 본 웹페이지는 회원가입을 요구하지 않으며, 사용자가 입력한 텍스트, 업로드한 이미지, 저장한 라벨 양식을 외부 서버로 전송하거나 수집하지 않습니다.</li>
+          <li><strong>브라우저 로컬 저장:</strong> "자주 쓰는 양식" 기능은 사용자 본인의 웹 브라우저 내부 저장소(<code>localStorage</code>)에만 저장됩니다. 브라우저 데이터를 삭제하면 저장된 양식도 함께 삭제됩니다.</li>
+          <li><strong>로컬 USB 인쇄 통신:</strong> [USB 인쇄] 기능 사용 시 생성된 라벨 이미지는 외부 인터넷이 아닌 사용자 본인의 컴퓨터(<code>localhost:8000</code>)에서 실행 중인 인쇄 서버로만 전달됩니다.</li>
+          <li><strong>쿠키 및 광고 안내:</strong> 추후 서비스 운영을 위해 제3자 광고(예: Google AdSense) 또는 방문 통계 도구가 연동될 경우, 해당 서비스 제공자가 맞춤형 광고 제공을 위해 브라우저 쿠키를 사용할 수 있습니다.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- USB 인쇄 안내 모달 -->
+  <div class="modal-backdrop" id="printModal">
+    <div class="modal">
+      <h3 id="modalTitle">USB 인쇄 안내</h3>
+      <p id="modalBody">
+        현재 편집기 화면만 단독으로 실행 중입니다.<br />
+        맥(Mac)에서 PT-P710BT와 USB로 연결한 뒤 아래 명령어로 서버를 실행하면,
+        이 버튼으로 바로 라벨이 출력됩니다!
+      </p>
+      <pre>python3 server.py</pre>
+      <div class="modal-actions">
+        <button id="closeModal" class="primary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // PT-P710BT 테이프 폭별 인쇄 가능 픽셀 (180dpi 기준, 화면 표시용 2배 스케일)
+    const TAPE_SPECS = {
+      6:  { printPx: 32,  scale: 3 },
+      9:  { printPx: 50,  scale: 2.5 },
+      12: { printPx: 70,  scale: 2.2 },
+      18: { printPx: 112, scale: 1.8 },
+      24: { printPx: 128, scale: 1.6 }
+    };
+
+    const STORAGE_KEY = 'ptouch_studio_templates_v9';
+    const LEGACY_STORAGE_KEY = 'ptouch_studio_templates_v8';
+
+    let currentTapeMm = 24;
+    let currentLengthMm = 70;
+    let currentOrientation = 'horizontal';
+    let autoLength = false;
+    let isLoadingTemplate = false;
+    let canvasScale = TAPE_SPECS[24].scale;
+
+    const canvas = new fabric.Canvas('labelCanvas', {
+      backgroundColor: null,
+      preserveObjectStacking: true
+    });
+
+    function mmToPrintPx(mm) {
+      // 180 dpi ≈ 7.0866 px/mm
+      return Math.round(mm * 7.0866);
+    }
+
+    function getCanvasLogicalSize() {
+      const tapePx = TAPE_SPECS[currentTapeMm].printPx;
+      const lenPx = mmToPrintPx(currentLengthMm);
+      if (currentOrientation === 'vertical') {
+        return { width: tapePx, height: lenPx };
+      }
+      return { width: lenPx, height: tapePx };
+    }
+
+    function resizeCanvas() {
+      const spec = TAPE_SPECS[currentTapeMm];
+      canvasScale = spec.scale;
+      const { width: printWidth, height: printHeight } = getCanvasLogicalSize();
+
+      canvas.setDimensions({
+        width: Math.round(printWidth * canvasScale),
+        height: Math.round(printHeight * canvasScale)
+      });
+      canvas.setZoom(canvasScale);
+      canvas.renderAll();
+
+      const dirLabel = currentOrientation === 'vertical' ? '세로' : '가로';
+      document.getElementById('tapeInfoText').textContent =
+        `${currentTapeMm}mm × ${currentLengthMm}mm (${dirLabel} · ${printWidth} × ${printHeight}px)`;
+
+      const handle = document.getElementById('lengthHandle');
+      handle.classList.toggle('horizontal', currentOrientation === 'horizontal');
+      handle.classList.toggle('vertical', currentOrientation === 'vertical');
+    }
+
+    function fitLengthToContent() {
+      const objs = canvas.getObjects();
+      if (objs.length === 0) return;
+
+      let maxExtent = 0;
+      const prevZoom = canvas.getZoom();
+      canvas.setZoom(1);
+      objs.forEach((obj) => {
+        obj.setCoords();
+        const bound = obj.getBoundingRect(true, true);
+        const extent = currentOrientation === 'vertical'
+          ? bound.top + bound.height
+          : bound.left + bound.width;
+        if (extent > maxExtent) maxExtent = extent;
+      });
+      canvas.setZoom(prevZoom);
+
+      // 양쪽 여백 고려 (+16px ≈ 2.3mm)
+      const nextMm = Math.max(20, Math.min(300, Math.ceil((maxExtent + 16) / 7.0866)));
+      if (nextMm !== currentLengthMm) {
+        currentLengthMm = nextMm;
+        document.getElementById('labelLength').value = currentLengthMm;
+        resizeCanvas();
+      }
+    }
+
+    function maybeAutoFit() {
+      if (autoLength && !isLoadingTemplate) {
+        fitLengthToContent();
+      }
+    }
+
+    // 요소 추가 함수들
+    function addTextObject(text = '새 라벨 텍스트\n두 번째 줄', options = {}) {
+      const obj = new fabric.Textbox(text, {
+        left: 20,
+        top: 15,
+        width: 240,
+        fontFamily: 'Noto Sans KR',
+        fontSize: Math.min(34, Math.max(16, Math.round(TAPE_SPECS[currentTapeMm].printPx * 0.4))),
+        fill: '#000000',
+        lineHeight: 1.2,
+        ...options
+      });
+      canvas.add(obj);
+      canvas.setActiveObject(obj);
+      canvas.renderAll();
+    }
+
+    function getFormattedDate(fmt) {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const yy = String(yyyy).slice(-2);
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+
+      if (fmt === 'YYYY-MM-DD') return `${yyyy}-${mm}-${dd}`;
+      if (fmt === 'YYYY.MM.DD') return `${yyyy}.${mm}.${dd}`;
+      if (fmt === 'YY/MM/DD') return `${yy}/${mm}/${dd}`;
+      if (fmt === 'YYYY년 MM월 DD일') return `${yyyy}년 ${mm}월 ${dd}일`;
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    // 이벤트 연결: 상단 툴바
+    document.getElementById('tapeWidth').addEventListener('change', (e) => {
+      currentTapeMm = Number(e.target.value);
+      resizeCanvas();
+    });
+
+    document.getElementById('labelLength').addEventListener('change', (e) => {
+      autoLength = false;
+      document.getElementById('autoLengthBtn').classList.remove('active');
+      currentLengthMm = Math.max(20, Math.min(300, Number(e.target.value) || 70));
+      e.target.value = currentLengthMm;
+      resizeCanvas();
+    });
+
+    document.getElementById('autoLengthBtn').addEventListener('click', (e) => {
+      autoLength = !autoLength;
+      e.target.classList.toggle('active', autoLength);
+      if (autoLength) fitLengthToContent();
+    });
+
+    document.getElementById('orientation').addEventListener('change', (e) => {
+      currentOrientation = e.target.value;
+      resizeCanvas();
+      maybeAutoFit();
+    });
+
+    // 드래그 핸들로 라벨 길이 조절 (마우스 및 터치 지원)
+    const lengthHandle = document.getElementById('lengthHandle');
+    let isDraggingLength = false;
+    let dragStartPos = 0;
+    let dragStartLengthMm = 70;
+
+    lengthHandle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      isDraggingLength = true;
+      autoLength = false;
+      document.getElementById('autoLengthBtn').classList.remove('active');
+      lengthHandle.classList.add('dragging');
+      dragStartPos = currentOrientation === 'vertical' ? e.clientY : e.clientX;
+      dragStartLengthMm = currentLengthMm;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDraggingLength) return;
+      const curPos = currentOrientation === 'vertical' ? e.clientY : e.clientX;
+      const deltaScreenPx = curPos - dragStartPos;
+      const deltaMm = Math.round(deltaScreenPx / (canvasScale * 7.0866));
+      const nextMm = Math.max(20, Math.min(300, dragStartLengthMm + deltaMm));
+      if (nextMm !== currentLengthMm) {
+        currentLengthMm = nextMm;
+        document.getElementById('labelLength').value = currentLengthMm;
+        resizeCanvas();
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!isDraggingLength) return;
+      isDraggingLength = false;
+      lengthHandle.classList.remove('dragging');
+    });
+
+    document.getElementById('toggleBW').addEventListener('click', (e) => {
+      const shell = document.getElementById('canvasShell');
+      shell.classList.toggle('bw-preview');
+      e.target.classList.toggle('active');
+    });
+
+    // 실제 인쇄 해상도(1x) PNG 데이터 URL 추출 (투명 구멍 영역은 흰색 배경으로 합성)
+    // forPrinter=true 이고 세로 인쇄 모드면 테이프 공급 방향에 맞게 90도 회전
+    function exportPrintDataURL(forPrinter = false) {
+      const prevZoom = canvas.getZoom();
+      const { width: printWidth, height: printHeight } = getCanvasLogicalSize();
+
+      canvas.discardActiveObject();
+      canvas.setZoom(1);
+      canvas.setDimensions({ width: printWidth, height: printHeight });
+      canvas.renderAll();
+
+      const offscreen = document.createElement('canvas');
+      const rotateForPrint = forPrinter && currentOrientation === 'vertical';
+      offscreen.width = rotateForPrint ? printHeight : printWidth;
+      offscreen.height = rotateForPrint ? printWidth : printHeight;
+
+      const ctx = offscreen.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+
+      if (rotateForPrint) {
+        ctx.translate(offscreen.width / 2, offscreen.height / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.drawImage(canvas.lowerCanvasEl, -printWidth / 2, -printHeight / 2);
+      } else {
+        ctx.drawImage(canvas.lowerCanvasEl, 0, 0);
+      }
+
+      const dataUrl = offscreen.toDataURL('image/png');
+
+      // 원래 화면 배율 복원
+      canvas.setDimensions({
+        width: Math.round(printWidth * prevZoom),
+        height: Math.round(printHeight * prevZoom)
+      });
+      canvas.setZoom(prevZoom);
+      canvas.renderAll();
+      return dataUrl;
+    }
+
+    document.getElementById('exportPng').addEventListener('click', () => {
+      const dataUrl = exportPrintDataURL(false);
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `label_${currentTapeMm}mm_${currentOrientation}_${Date.now()}.png`;
+      a.click();
+    });
+
+    // USB 인쇄 (Python 서버와 통신 시도)
+    document.getElementById('printBtn').addEventListener('click', async () => {
+      const dataUrl = exportPrintDataURL(true);
+      try {
+        const res = await fetch('/api/print', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tapeWidthMm: currentTapeMm,
+            imageDataUrl: dataUrl
+          })
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || '인쇄 실패');
+        alert('프린터로 인쇄 명령을 보냈습니다!');
+      } catch (err) {
+        document.getElementById('printModal').classList.add('open');
+      }
+    });
+
+    document.getElementById('closeModal').addEventListener('click', () => {
+      document.getElementById('printModal').classList.remove('open');
+    });
+
+    // 왼쪽 패널: 요소 추가 (기본 요소 / 이모지 / 특수문자 탭)
+    const tabBasicBtn = document.getElementById('tabBasicBtn');
+    const tabEmojiBtn = document.getElementById('tabEmojiBtn');
+    const tabSymbolBtn = document.getElementById('tabSymbolBtn');
+    const tabBasicContent = document.getElementById('tabBasicContent');
+    const tabEmojiContent = document.getElementById('tabEmojiContent');
+    const tabSymbolContent = document.getElementById('tabSymbolContent');
+
+    function switchElementTab(activeBtn, activeContent) {
+      [tabBasicBtn, tabEmojiBtn, tabSymbolBtn].forEach((b) => b.classList.remove('active'));
+      [tabBasicContent, tabEmojiContent, tabSymbolContent].forEach((c) => (c.style.display = 'none'));
+      activeBtn.classList.add('active');
+      activeContent.style.display = 'block';
+    }
+
+    tabBasicBtn.addEventListener('click', () => switchElementTab(tabBasicBtn, tabBasicContent));
+    tabEmojiBtn.addEventListener('click', () => switchElementTab(tabEmojiBtn, tabEmojiContent));
+    tabSymbolBtn.addEventListener('click', () => switchElementTab(tabSymbolBtn, tabSymbolContent));
+
+    document.querySelectorAll('.emoji-grid[data-emojis]').forEach((grid) => {
+      const emojis = grid.dataset.emojis.split(',');
+      emojis.forEach((em) => {
+        const btn = document.createElement('button');
+        btn.className = 'emoji-btn';
+        btn.textContent = em;
+        btn.title = `${em} 추가`;
+        btn.addEventListener('click', () => {
+          const size = Math.max(20, Math.round(TAPE_SPECS[currentTapeMm].printPx * 0.65));
+          const emojiObj = new fabric.Text(em, {
+            left: 20,
+            top: 12,
+            fontSize: size,
+            fontFamily: 'Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif',
+            fill: '#000000'
+          });
+          canvas.add(emojiObj);
+          canvas.setActiveObject(emojiObj);
+          canvas.renderAll();
+        });
+        grid.appendChild(btn);
+      });
+    });
+
+    document.querySelectorAll('.emoji-grid[data-symbols]').forEach((grid) => {
+      const symbols = grid.dataset.symbols.split(',');
+      symbols.forEach((sym) => {
+        const btn = document.createElement('button');
+        btn.className = 'emoji-btn';
+        btn.textContent = sym;
+        btn.title = `${sym} 추가`;
+        btn.addEventListener('click', () => {
+          const size = Math.max(20, Math.round(TAPE_SPECS[currentTapeMm].printPx * 0.6));
+          const symObj = new fabric.Text(sym, {
+            left: 20,
+            top: 12,
+            fontSize: size,
+            fontFamily: 'Noto Sans KR, Apple SD Gothic Neo, sans-serif',
+            fill: '#000000'
+          });
+          canvas.add(symObj);
+          canvas.setActiveObject(symObj);
+          canvas.renderAll();
+        });
+        grid.appendChild(btn);
+      });
+    });
+
+    document.getElementById('addText').addEventListener('click', () => addTextObject());
+
+    document.getElementById('addDate').addEventListener('click', () => {
+      const fmt = document.getElementById('dateFormat').value;
+      addTextObject(getFormattedDate(fmt), { fontSize: 22 });
+    });
+
+    // 도형 드롭다운 토글
+    const shapeMenuBtn = document.getElementById('shapeMenuBtn');
+    const shapeDropdown = document.getElementById('shapeDropdown');
+
+    shapeMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      shapeDropdown.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('shapeMenuWrap').contains(e.target)) {
+        shapeDropdown.classList.remove('open');
+      }
+    });
+
+    document.getElementById('addRect').addEventListener('click', () => {
+      const h = Math.max(20, Math.round(TAPE_SPECS[currentTapeMm].printPx * 0.7));
+      const rect = new fabric.Rect({
+        left: 20,
+        top: 15,
+        width: 120,
+        height: h,
+        fill: 'transparent',
+        stroke: '#000000',
+        strokeWidth: 3
+      });
+      canvas.add(rect);
+      canvas.setActiveObject(rect);
+      canvas.renderAll();
+      shapeDropdown.classList.remove('open');
+    });
+
+    document.getElementById('addCircle').addEventListener('click', () => {
+      const r = Math.max(12, Math.round(TAPE_SPECS[currentTapeMm].printPx * 0.35));
+      const circle = new fabric.Circle({
+        left: 20,
+        top: 15,
+        radius: r,
+        fill: 'transparent',
+        stroke: '#000000',
+        strokeWidth: 3
+      });
+      canvas.add(circle);
+      canvas.setActiveObject(circle);
+      canvas.renderAll();
+      shapeDropdown.classList.remove('open');
+    });
+
+    document.getElementById('addTriangle').addEventListener('click', () => {
+      const size = Math.max(20, Math.round(TAPE_SPECS[currentTapeMm].printPx * 0.7));
+      const triangle = new fabric.Triangle({
+        left: 20,
+        top: 15,
+        width: size,
+        height: size,
+        fill: 'transparent',
+        stroke: '#000000',
+        strokeWidth: 3
+      });
+      canvas.add(triangle);
+      canvas.setActiveObject(triangle);
+      canvas.renderAll();
+      shapeDropdown.classList.remove('open');
+    });
+
+    document.getElementById('addLine').addEventListener('click', () => {
+      const y = Math.round(TAPE_SPECS[currentTapeMm].printPx / 2);
+      const line = new fabric.Line([20, y, 220, y], {
+        stroke: '#000000',
+        strokeWidth: 3
+      });
+      canvas.add(line);
+      canvas.setActiveObject(line);
+      canvas.renderAll();
+    });
+
+    document.getElementById('addImageBtn').addEventListener('click', () => {
+      document.getElementById('imageInput').click();
+    });
+
+    document.getElementById('imageInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        fabric.Image.fromURL(ev.target.result, (img) => {
+          const maxH = TAPE_SPECS[currentTapeMm].printPx * 0.85;
+          if (img.height > maxH) {
+            img.scaleToHeight(maxH);
+          }
+          img.set({ left: 20, top: 8 });
+          canvas.add(img);
+          canvas.setActiveObject(img);
+          canvas.renderAll();
+        });
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    // 오른쪽 패널 속성 동기화
+    function updatePropPanel() {
+      const obj = canvas.getActiveObject();
+      const noSel = document.getElementById('noSelection');
+      const props = document.getElementById('selectionProps');
+      const textProps = document.getElementById('textProps');
+      const shapeProps = document.getElementById('shapeProps');
+
+      if (!obj || obj.type === 'activeSelection') {
+        noSel.style.display = 'block';
+        props.style.display = 'none';
+        return;
+      }
+
+      noSel.style.display = 'none';
+      props.style.display = 'block';
+
+      const isText = obj.type === 'textbox' || obj.type === 'i-text' || obj.type === 'text';
+      const isShape = obj.type === 'rect' || obj.type === 'circle' || obj.type === 'triangle' || obj.type === 'line';
+
+      textProps.style.display = isText ? 'block' : 'none';
+      shapeProps.style.display = isShape ? 'block' : 'none';
+
+      if (isText) {
+        const isCutout = obj.globalCompositeOperation === 'destination-out';
+        document.getElementById('fontFamily').value = obj.fontFamily || 'Noto Sans KR';
+        document.getElementById('fontSize').value = obj.fontSize || 28;
+        document.getElementById('toggleBold').classList.toggle('active', obj.fontWeight === 'bold');
+        document.getElementById('toggleItalic').classList.toggle('active', obj.fontStyle === 'italic');
+        document.getElementById('toggleUnderline').classList.toggle('active', !!obj.underline);
+        document.getElementById('toggleVerticalText').classList.toggle('active', !!obj.isVerticalText);
+        document.getElementById('textColorBlack').classList.toggle('active', !isCutout && obj.fill === '#000000');
+        document.getElementById('textColorWhite').classList.toggle('active', !isCutout && obj.fill === '#ffffff');
+        document.getElementById('textColorCutout').classList.toggle('active', isCutout);
+      }
+
+      if (isShape) {
+        document.getElementById('strokeColor').value = obj.stroke || 'transparent';
+        document.getElementById('fillColor').value = obj.fill || 'transparent';
+        document.getElementById('strokeWidth').value = obj.strokeWidth ?? 3;
+      }
+    }
+
+    canvas.on('selection:created', updatePropPanel);
+    canvas.on('selection:updated', updatePropPanel);
+    canvas.on('selection:cleared', updatePropPanel);
+    canvas.on('object:added', maybeAutoFit);
+    canvas.on('object:modified', maybeAutoFit);
+    canvas.on('object:removed', maybeAutoFit);
+    canvas.on('text:changed', maybeAutoFit);
+
+    // 레이어 순서
+    document.getElementById('bringToFront').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (obj) { obj.bringToFront(); canvas.renderAll(); }
+    });
+    document.getElementById('bringForward').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (obj) { obj.bringForward(); canvas.renderAll(); }
+    });
+    document.getElementById('sendBackwards').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (obj) { obj.sendBackwards(); canvas.renderAll(); }
+    });
+    document.getElementById('sendToBack').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (obj) { obj.sendToBack(); canvas.renderAll(); }
+    });
+
+    // 캔버스 기준 정렬
+    function alignObject(mode) {
+      const obj = canvas.getActiveObject();
+      if (!obj) return;
+      const { width: printW, height: printH } = getCanvasLogicalSize();
+      const bound = obj.getBoundingRect(true, true);
+
+      if (mode === 'left') obj.set('left', obj.left - bound.left);
+      if (mode === 'right') obj.set('left', obj.left + (printW - (bound.left + bound.width)));
+      if (mode === 'centerH') obj.set('left', obj.left + (printW / 2 - (bound.left + bound.width / 2)));
+      if (mode === 'top') obj.set('top', obj.top - bound.top);
+      if (mode === 'bottom') obj.set('top', obj.top + (printH - (bound.top + bound.height)));
+      if (mode === 'centerV') obj.set('top', obj.top + (printH / 2 - (bound.top + bound.height / 2)));
+
+      obj.setCoords();
+      canvas.renderAll();
+    }
+
+    document.getElementById('alignLeft').addEventListener('click', () => alignObject('left'));
+    document.getElementById('alignCenterH').addEventListener('click', () => alignObject('centerH'));
+    document.getElementById('alignRight').addEventListener('click', () => alignObject('right'));
+    document.getElementById('alignTop').addEventListener('click', () => alignObject('top'));
+    document.getElementById('alignCenterV').addEventListener('click', () => alignObject('centerV'));
+    document.getElementById('alignBottom').addEventListener('click', () => alignObject('bottom'));
+
+    // 텍스트 속성 변경
+    document.getElementById('fontFamily').addEventListener('change', (e) => {
+      const obj = canvas.getActiveObject();
+      if (obj) { obj.set('fontFamily', e.target.value); canvas.renderAll(); }
+    });
+
+    document.getElementById('fontSize').addEventListener('input', (e) => {
+      const obj = canvas.getActiveObject();
+      if (obj) { obj.set('fontSize', Number(e.target.value) || 20); canvas.renderAll(); }
+    });
+
+    document.getElementById('toggleBold').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (!obj) return;
+      obj.set('fontWeight', obj.fontWeight === 'bold' ? 'normal' : 'bold');
+      canvas.renderAll();
+      updatePropPanel();
+    });
+
+    document.getElementById('toggleItalic').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (!obj) return;
+      obj.set('fontStyle', obj.fontStyle === 'italic' ? 'normal' : 'italic');
+      canvas.renderAll();
+      updatePropPanel();
+    });
+
+    document.getElementById('toggleUnderline').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (!obj) return;
+      obj.set('underline', !obj.underline);
+      canvas.renderAll();
+      updatePropPanel();
+    });
+
+    document.getElementById('toggleVerticalText').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (!obj) return;
+      const nextVertical = !obj.isVerticalText;
+      obj.set('isVerticalText', nextVertical);
+
+      if (nextVertical) {
+        const verticalText = obj.text.replace(/\n/g, '').split('').join('\n');
+        obj.set({
+          text: verticalText,
+          textAlign: 'center',
+          lineHeight: 1.0,
+          width: Math.max(40, Math.round((obj.fontSize || 28) * 1.4))
+        });
+      } else {
+        const horizontalText = obj.text.replace(/\n/g, '');
+        obj.set({
+          text: horizontalText,
+          lineHeight: 1.2,
+          width: Math.max(obj.width, 160)
+        });
+      }
+      canvas.renderAll();
+      updatePropPanel();
+    });
+
+    document.getElementById('textColorBlack').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (!obj) return;
+      obj.set({ fill: '#000000', globalCompositeOperation: 'source-over' });
+      canvas.renderAll();
+      updatePropPanel();
+    });
+
+    document.getElementById('textColorWhite').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (!obj) return;
+      obj.set({ fill: '#ffffff', globalCompositeOperation: 'source-over' });
+      canvas.renderAll();
+      updatePropPanel();
+    });
+
+    document.getElementById('textColorCutout').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (!obj) return;
+      obj.set({ fill: '#000000', globalCompositeOperation: 'destination-out' });
+      canvas.renderAll();
+      updatePropPanel();
+    });
+
+    document.querySelectorAll('[data-talign]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const obj = canvas.getActiveObject();
+        if (obj) {
+          obj.set('textAlign', btn.dataset.talign);
+          canvas.renderAll();
+        }
+      });
+    });
+
+    // 도형 속성 변경
+    document.getElementById('strokeColor').addEventListener('change', (e) => {
+      const obj = canvas.getActiveObject();
+      if (obj) { obj.set('stroke', e.target.value); canvas.renderAll(); }
+    });
+    document.getElementById('fillColor').addEventListener('change', (e) => {
+      const obj = canvas.getActiveObject();
+      if (obj) { obj.set('fill', e.target.value); canvas.renderAll(); }
+    });
+    document.getElementById('strokeWidth').addEventListener('input', (e) => {
+      const obj = canvas.getActiveObject();
+      if (obj) { obj.set('strokeWidth', Number(e.target.value) || 0); canvas.renderAll(); }
+    });
+
+    // 복제 / 삭제 & 키보드 단축키
+    document.getElementById('deleteObj').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (obj) { canvas.remove(obj); canvas.renderAll(); }
+    });
+
+    document.getElementById('duplicateObj').addEventListener('click', () => {
+      const obj = canvas.getActiveObject();
+      if (!obj) return;
+      obj.clone((cloned) => {
+        cloned.set({ left: obj.left + 15, top: obj.top + 15 });
+        canvas.add(cloned);
+        canvas.setActiveObject(cloned);
+        canvas.renderAll();
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const active = canvas.getActiveObject();
+      if (!active || active.isEditing) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+        canvas.remove(active);
+        canvas.renderAll();
+      }
+    });
+
+    // 자주 쓰는 양식 (Templates) 관리
+    function createPresetTemplates() {
+      return [
+        {
+          name: '🎵 뮤직 플레이어',
+          isPreset: true,
+          tapeMm: 12,
+          lengthMm: 30,
+          orientation: 'horizontal',
+          json: {
+            version: '5.3.1',
+            objects: [
+              { type: 'rect', left: 2, top: 2, width: 209, height: 66, rx: 5, ry: 5, fill: 'transparent', stroke: '#000000', strokeWidth: 2 },
+              { type: 'rect', left: 7, top: 7, width: 28, height: 28, rx: 3, ry: 3, fill: '#000000', stroke: '#000000', strokeWidth: 1 },
+              { type: 'text', left: 13, top: 10, text: '♫', fontSize: 17, fontFamily: 'Noto Sans KR', fill: '#000000', globalCompositeOperation: 'destination-out' },
+              { type: 'textbox', left: 40, top: 6, width: 165, text: '곡 이름', fontSize: 12, fontWeight: 'bold', fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'textbox', left: 40, top: 21, width: 165, text: '가수 · 노래 텍스트', fontSize: 9, fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'path', left: 44, top: 43, originX: 'center', originY: 'center', path: 'M 0 3 L 4 3 L 9 9 L 13 9 M 11 7 L 13 9 L 11 11 M 0 9 L 4 9 L 9 3 L 13 3 M 11 1 L 13 3 L 11 5', fill: 'transparent', stroke: '#000000', strokeWidth: 1.6, strokeLineCap: 'round', strokeLineJoin: 'round' },
+              { type: 'text', left: 74, top: 43, originX: 'center', originY: 'center', text: '⏮', fontSize: 11, fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'circle', left: 106, top: 43, originX: 'center', originY: 'center', radius: 9, fill: '#000000', stroke: '#000000', strokeWidth: 1 },
+              { type: 'text', left: 107, top: 43, originX: 'center', originY: 'center', text: '▶', fontSize: 10, fontFamily: 'Noto Sans KR', fill: '#000000', globalCompositeOperation: 'destination-out' },
+              { type: 'text', left: 138, top: 43, originX: 'center', originY: 'center', text: '⏭', fontSize: 11, fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'path', left: 168, top: 43, originX: 'center', originY: 'center', path: 'M 3 3 L 11 3 Q 13 3 13 5 L 13 8 Q 13 10 11 10 L 5 10 M 7 8 L 5 10 L 7 12 M 3 10 Q 1 10 1 8 L 1 5 Q 1 3 3 3', fill: 'transparent', stroke: '#000000', strokeWidth: 1.6, strokeLineCap: 'round', strokeLineJoin: 'round' },
+              { type: 'textbox', left: 8, top: 54, width: 26, text: '1:23', fontSize: 8, fontWeight: 'bold', fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'line', x1: -71, y1: 0, x2: 71, y2: 0, left: 34, top: 59, stroke: '#000000', strokeWidth: 1 },
+              { type: 'line', x1: -31, y1: 0, x2: 31, y2: 0, left: 34, top: 58, stroke: '#000000', strokeWidth: 3 },
+              { type: 'textbox', left: 180, top: 54, width: 26, text: '3:37', fontSize: 8, fontFamily: 'Noto Sans KR', fill: '#000000' }
+            ]
+          }
+        },
+        {
+          name: '📱 피처폰 문자',
+          isPreset: true,
+          tapeMm: 24,
+          lengthMm: 35,
+          orientation: 'vertical',
+          json: {
+            version: '5.3.1',
+            objects: [
+              { type: 'rect', left: 4, top: 4, width: 120, height: 240, rx: 8, ry: 8, fill: 'transparent', stroke: '#000000', strokeWidth: 2 },
+              { type: 'path', left: 10, top: 10, path: 'M 0 8 L 0 6 M 3 8 L 3 4 M 6 8 L 6 2 M 9 8 L 9 0', fill: 'transparent', stroke: '#000000', strokeWidth: 1.5, strokeLineCap: 'round' },
+              { type: 'path', left: 25, top: 10, path: 'M 0 0 L 11 0 L 11 8 L 0 8 Z M 0 0 L 5.5 4.5 L 11 0', fill: 'transparent', stroke: '#000000', strokeWidth: 1.2, strokeLineJoin: 'round' },
+              { type: 'text', left: 64, top: 14, originX: 'center', originY: 'center', text: '12:34', fontSize: 10, fontWeight: 'bold', fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'path', left: 102, top: 10, path: 'M 0 0 L 12 0 L 12 8 L 0 8 Z M 12 2.5 L 14 2.5 L 14 5.5 L 12 5.5 M 2 2 L 8 2 L 8 6 L 2 6 Z', fill: 'transparent', stroke: '#000000', strokeWidth: 1.2, strokeLineJoin: 'round' },
+              { type: 'rect', left: 4, top: 24, width: 120, height: 22, fill: '#000000', stroke: '#000000', strokeWidth: 1 },
+              { type: 'text', left: 64, top: 35, originX: 'center', originY: 'center', text: '문자 보내기', fontSize: 12, fontWeight: 'bold', fontFamily: 'Noto Sans KR', fill: '#000000', globalCompositeOperation: 'destination-out' },
+              { type: 'textbox', left: 12, top: 58, width: 104, text: '보낼 문자 내용을\n입력하세요 :)', fontSize: 14, lineHeight: 1.35, fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'line', x1: -60, y1: 0, x2: 60, y2: 0, left: 4, top: 218, stroke: '#000000', strokeWidth: 1 },
+              { type: 'text', left: 25, top: 231, originX: 'center', originY: 'center', text: '보내기', fontSize: 10, fontWeight: 'bold', fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'text', left: 64, top: 231, originX: 'center', originY: 'center', text: '확인', fontSize: 10, fontWeight: 'bold', fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'text', left: 103, top: 231, originX: 'center', originY: 'center', text: '취소', fontSize: 10, fontWeight: 'bold', fontFamily: 'Noto Sans KR', fill: '#000000' }
+            ]
+          }
+        },
+        {
+          name: '🐦 트위터 포스트',
+          isPreset: true,
+          tapeMm: 18,
+          lengthMm: 40,
+          orientation: 'horizontal',
+          json: {
+            version: '5.3.1',
+            objects: [
+              { type: 'rect', left: 3, top: 3, width: 277, height: 106, rx: 8, ry: 8, fill: 'transparent', stroke: '#000000', strokeWidth: 2 },
+              { type: 'circle', left: 10, top: 10, radius: 17, fill: 'transparent', stroke: '#000000', strokeWidth: 2 },
+              { type: 'text', left: 17, top: 21, text: '인장', fontSize: 10, fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'textbox', left: 50, top: 10, width: 85, text: '닉네임', fontSize: 13, fontWeight: 'bold', fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'textbox', left: 96, top: 12, width: 170, text: '@account', fontSize: 11, fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'textbox', left: 50, top: 32, width: 222, text: '트윗 내용을 입력하세요.\n여러 줄 입력도 가능합니다!', fontSize: 12, lineHeight: 1.25, fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'line', x1: -110, y1: 0, x2: 110, y2: 0, left: 50, top: 82, stroke: '#000000', strokeWidth: 1 },
+              { type: 'path', left: 50, top: 89, path: 'M 2 4 L 2 2 L 10 2 L 10 6 M 8 4 L 10 6 L 12 4 M 10 8 L 10 10 L 2 10 L 2 6 M 0 8 L 2 6 L 4 8', fill: 'transparent', stroke: '#000000', strokeWidth: 1.4, strokeLineCap: 'round', strokeLineJoin: 'round' },
+              { type: 'textbox', left: 66, top: 89, width: 52, text: '인용 34', fontSize: 10, fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'path', left: 128, top: 89, path: 'M 6 10.5 L 1.8 6.5 Q 0.5 5 1.2 3 Q 2 1.2 4 1.5 Q 5.3 1.8 6 3.2 Q 6.7 1.8 8 1.5 Q 10 1.2 10.8 3 Q 11.5 5 10.2 6.5 Z', fill: 'transparent', stroke: '#000000', strokeWidth: 1.4, strokeLineCap: 'round', strokeLineJoin: 'round' },
+              { type: 'textbox', left: 143, top: 89, width: 42, text: '56', fontSize: 10, fontFamily: 'Noto Sans KR', fill: '#000000' },
+              { type: 'path', left: 192, top: 89, path: 'M 1 1 L 9 1 L 9 11 L 5 8 L 1 11 Z', fill: 'transparent', stroke: '#000000', strokeWidth: 1.4, strokeLineCap: 'round', strokeLineJoin: 'round' },
+              { type: 'textbox', left: 205, top: 89, width: 50, text: '저장', fontSize: 10, fontFamily: 'Noto Sans KR', fill: '#000000' }
+            ]
+          }
+        }
+      ];
+    }
+
+    function generateThumbFromTemplate(tpl, callback) {
+      const tapePx = TAPE_SPECS[tpl.tapeMm].printPx;
+      const lenPx = mmToPrintPx(tpl.lengthMm);
+      const w = tpl.orientation === 'vertical' ? tapePx : lenPx;
+      const h = tpl.orientation === 'vertical' ? lenPx : tapePx;
+
+      const staticCanvas = new fabric.StaticCanvas(null, { width: w, height: h });
+      staticCanvas.loadFromJSON(tpl.json, () => {
+        staticCanvas.renderAll();
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const ctx = off.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(staticCanvas.lowerCanvasEl, 0, 0);
+        callback(off.toDataURL('image/png'));
+      });
+    }
+
+    function initTemplatesIfNeeded() {
+      if (localStorage.getItem(STORAGE_KEY) !== null) return;
+      let existing = [];
+      try {
+        const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || '[]');
+        const presetNames = new Set(['🎵 뮤직 플레이어', '📱 피처폰 문자', '🐦 트위터 포스트']);
+        existing = legacy.filter((t) => !t.isPreset && !presetNames.has(t.name));
+      } catch {
+        existing = [];
+      }
+      const presets = createPresetTemplates();
+      let remaining = presets.length;
+      presets.forEach((tpl) => {
+        generateThumbFromTemplate(tpl, (thumb) => {
+          tpl.thumb = thumb;
+          remaining -= 1;
+          if (remaining === 0) {
+            saveTemplates([...presets, ...existing]);
+            renderTemplates();
+          }
+        });
+      });
+    }
+
+    function loadTemplates() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveTemplates(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderTemplates() {
+      const list = loadTemplates();
+      const container = document.getElementById('templateList');
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        container.innerHTML = '<div style="font-size:12px; color:#9ca3af; padding:8px 0;">저장된 양식이 없습니다.<br/>디자인 후 [+ 현재 저장]을 눌러보세요.</div>';
+        return;
+      }
+
+      list.forEach((tpl, idx) => {
+        const card = document.createElement('div');
+        card.className = 'template-card';
+        card.innerHTML = `
+          <div class="template-card-header">
+            <span>${tpl.name} (${tpl.tapeMm}mm)</span>
+            <button class="template-del" data-idx="${idx}">삭제</button>
+          </div>
+          <img class="template-thumb" src="${tpl.thumb}" alt="${tpl.name}" />
+        `;
+        card.addEventListener('click', (e) => {
+          if (e.target.classList.contains('template-del')) {
+            e.stopPropagation();
+            const updated = loadTemplates();
+            updated.splice(idx, 1);
+            saveTemplates(updated);
+            renderTemplates();
+            return;
+          }
+          currentTapeMm = tpl.tapeMm;
+          currentLengthMm = tpl.lengthMm;
+          currentOrientation = tpl.orientation || 'horizontal';
+          document.getElementById('tapeWidth').value = currentTapeMm;
+          document.getElementById('labelLength').value = currentLengthMm;
+          document.getElementById('orientation').value = currentOrientation;
+          resizeCanvas();
+          isLoadingTemplate = true;
+          canvas.loadFromJSON(tpl.json, () => {
+            isLoadingTemplate = false;
+            canvas.renderAll();
+          });
+        });
+        container.appendChild(card);
+      });
+    }
+
+    document.getElementById('saveTemplateBtn').addEventListener('click', () => {
+      const name = prompt('저장할 양식 이름을 입력하세요:', '보관함 라벨');
+      if (!name) return;
+      const thumb = exportPrintDataURL(false);
+      const list = loadTemplates();
+      list.unshift({
+        name,
+        tapeMm: currentTapeMm,
+        lengthMm: currentLengthMm,
+        orientation: currentOrientation,
+        thumb,
+        json: canvas.toJSON(['globalCompositeOperation', 'isVerticalText'])
+      });
+      saveTemplates(list);
+      renderTemplates();
+    });
+
+    // 초기 실행: 기본 샘플 하나 배치
+    resizeCanvas();
+    addTextObject('부품 보관함 A-01\n2026-12-23', { left: 24, top: 20, fontSize: 32, fontWeight: 'bold' });
+    initTemplatesIfNeeded();
+    renderTemplates();
+  </script>
+</body>
+</html>
